@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>RAMU SAZEE | Artisan Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            coffee: '#3B2419',
+            cream: '#F5EBDD',
+            caramel: '#C58B55',
+            offwhite: '#FAF7F1',
+            espresso: '#29201B',
+            beige: '#E8D9C5',
+            sazee: '#547D2C'
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'serif'],
+            sans: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #FAF7F1; color: #29201B; font-family: 'Poppins', sans-serif; }
+    .font-serif { font-family: 'Playfair Display', serif; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="antialiased">
+
+  <script>const PUBLIC_SHOP_URL = <?= JSON.stringify(publicUrl || '') ?>;</script>
+
+  <!-- LOADER -->
+  <div id="loader" class="fixed inset-0 z-[70] hidden bg-offwhite/90 flex flex-col items-center justify-center px-4">
+    <div class="w-11 h-11 border-4 border-beige border-t-coffee rounded-full animate-spin mb-3"></div>
+    <p id="loader-text" class="font-serif text-coffee text-base">Memproses...</p>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[80] hidden max-w-sm px-5 py-3 rounded-2xl shadow-xl text-sm"></div>
+
+  <!-- ================= LAYAR LOGIN ADMIN (TANPA HINT / DEFAULT PASSWORD) ================= -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-coffee p-4 relative overflow-hidden">
+    <div class="bg-offwhite p-8 sm:p-10 rounded-[2rem] max-w-md w-full shadow-2xl border border-beige relative z-10">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="logo-slot h-14 flex items-center justify-center mb-3"></div>
+        <h1 class="font-serif text-2xl font-bold text-coffee">Artisan Console</h1>
+        <p class="text-xs text-espresso/65 mt-1">Akses khusus pengelola terotorisasi</p>
+      </div>
+
+      <div id="not-configured-alert" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+        Akun admin belum diaktifkan. Jalankan fungsi <strong>setupAdminAccess()</strong> di editor Apps Script terlebih dahulu.
+      </div>
+      <div id="login-error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"></div>
+
+      <form onsubmit="handleLogin(event)" autocomplete="off" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-coffee mb-1">Username</label>
+          <input id="login-user" type="text" required autocomplete="username" placeholder="Masukkan username" class="w-full px-4 py-3 rounded-xl border border-beige bg-white text-sm focus:outline-none focus:border-caramel">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-coffee mb-1">Password</label>
+          <div class="relative">
+            <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full px-4 py-3 pr-14 rounded-xl border border-beige bg-white text-sm focus:outline-none focus:border-caramel">
+            <button type="button" onclick="togglePassVisibility('login-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-caramel">Lihat</button>
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-coffee hover:bg-caramel text-cream py-3.5 rounded-full font-semibold transition shadow-md mt-2">Masuk ke Console</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= APLIKASI ADMIN ================= -->
+  <div id="admin-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- SIDEBAR -->
+    <aside class="w-full md:w-64 bg-coffee text-cream flex flex-col justify-between p-5 shrink-0">
+      <div>
+        <div class="mb-6 flex items-center justify-center md:justify-start">
+          <div class="logo-slot h-12 flex items-center"></div>
+        </div>
+
+        <p class="text-[10px] tracking-[0.2em] uppercase text-cream/45 px-3 mb-2 hidden md:block">Operations</p>
+        <nav class="flex md:flex-col gap-1.5 text-sm overflow-x-auto pb-2 md:pb-0">
+          <button data-nav="dashboard" onclick="showTab('dashboard')" class="adm-nav whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition">📊 <span>Dashboard</span></button>
+          <button data-nav="orders" onclick="showTab('orders')" class="adm-nav whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 transition">
+            <span class="flex items-center gap-2.5">🧾 <span>Live Orders</span></span>
+            <span id="nav-pending-badge" class="hidden bg-caramel text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button data-nav="products" onclick="showTab('products')" class="adm-nav whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition">📦 <span>Menu &amp; Inventory</span></button>
+          <button data-nav="payment" onclick="showTab('payment')" class="adm-nav whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition">💳 <span>Pembayaran &amp; Brand</span></button>
+          <button data-nav="settings" onclick="showTab('settings')" class="adm-nav whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition">🔒 <span>Notifikasi &amp; Keamanan</span></button>
+        </nav>
+
+        <div class="hidden md:block mt-8 pt-6 border-t border-white/10">
+          <p class="text-[10px] tracking-[0.2em] uppercase text-cream/45 px-3 mb-2">Customer Storefront</p>
+          <a id="public-shop-link" target="_blank" class="w-full px-3.5 py-2.5 rounded-xl text-sm text-cream/80 hover:bg-white/10 flex items-center gap-2.5 transition">🏪 <span>View Public Shop</span></a>
+        </div>
+      </div>
+
+      <div class="mt-4 md:mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold truncate">Lead Roaster</p>
+          <p id="sidebar-username" class="text-[11px] text-cream/60 truncate"></p>
+        </div>
+        <button onclick="logout()" title="Logout" class="px-3 py-1.5 rounded-lg text-xs text-cream/80 hover:bg-white/10 shrink-0">Keluar ↪</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="bg-offwhite border-b border-beige px-6 lg:px-10 h-16 flex items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-2 text-sm text-espresso/80 font-medium">
+          <span class="text-caramel">☕</span><span>RAMU SAZEE Artisan Console</span>
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+          <button onclick="loadAdminData()" class="px-3 py-1.5 rounded-full border border-beige hover:bg-cream text-coffee">↻ Muat Ulang</button>
+          <button onclick="showTab('orders')" class="relative text-coffee" title="Pesanan Menunggu Verifikasi">
+            🔔<span id="topbar-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-600"></span>
+          </button>
+          <span class="hidden sm:inline font-semibold text-coffee border-l border-beige pl-4">Headquarters Barista</span>
+        </div>
+      </header>
+
+      <main class="flex-1 p-5 sm:p-8 lg:p-10 overflow-y-auto">
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel fade-in">
+          <p class="text-[11px] font-semibold tracking-[0.2em] text-caramel uppercase mb-1">● Live Barista Console • Roastery Hub</p>
+          <h1 class="font-serif text-3xl sm:text-4xl font-bold text-coffee mb-6">Selamat Datang, Barista Console</h1>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+            <div class="bg-white p-5 rounded-2xl border border-beige shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-espresso/55">Omzet Bulan Ini</p>
+              <p id="dash-rev-month" class="font-serif text-2xl font-bold text-coffee mt-1">Rp 0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-beige shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-espresso/55">Menunggu Verifikasi</p>
+              <p id="dash-pending" class="font-serif text-2xl font-bold text-caramel mt-1">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-beige shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-espresso/55">Total Produk</p>
+              <p id="dash-products" class="font-serif text-2xl font-bold text-coffee mt-1">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-beige shadow-sm">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-espresso/55">Stok Menipis (&lt;10)</p>
+              <p id="dash-lowstock" class="font-serif text-2xl font-bold text-red-600 mt-1">0</p>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-beige shadow-sm">
+              <h2 class="font-serif text-lg font-bold text-coffee mb-4">Tren Omzet 7 Hari Terakhir</h2>
+              <canvas id="salesChart" height="120"></canvas>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-serif text-lg font-bold text-coffee">Pesanan Terbaru</h2>
+                <button onclick="showTab('orders')" class="text-xs text-caramel hover:underline">Lihat semua</button>
+              </div>
+              <div id="dash-recent-orders" class="space-y-2.5 text-sm"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: LIVE ORDERS & LAPORAN KEUANGAN -->
+        <section id="tab-orders" class="tab-panel hidden fade-in">
+          <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+            <div>
+              <p class="text-[11px] font-semibold tracking-[0.2em] text-caramel uppercase mb-1">● Live Barista Console • Roastery Hub</p>
+              <h1 class="font-serif text-3xl sm:text-4xl font-bold text-coffee">Pesanan Masuk &amp; Laporan Keuangan</h1>
+              <p class="text-sm text-espresso/70 mt-1">Verifikasi bukti pembayaran QRIS/Bank sebelum memproses pesanan untuk diambil di kasir.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="report-range" onchange="renderOrdersTab()" class="px-4 py-2.5 rounded-xl border border-beige bg-white text-xs font-medium text-coffee">
+                <option value="all">Semua Waktu</option>
+                <option value="today">Hari Ini</option>
+                <option value="week">7 Hari Terakhir</option>
+                <option value="month">Bulan Ini</option>
+              </select>
+              <button onclick="exportCSV()" class="bg-coffee hover:bg-caramel text-cream px-5 py-2.5 rounded-xl text-xs font-semibold transition shadow">↓ Export Laporan</button>
+            </div>
+          </div>
+
+          <!-- 3 Kartu Keuangan -->
+          <div class="grid md:grid-cols-3 gap-5 mb-7">
+            <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm">
+              <div class="flex justify-between items-start">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-wider uppercase text-espresso/55">Omzet Hari Ini</p>
+                  <p id="kpi-today" class="font-serif text-3xl font-bold text-coffee mt-1">Rp 0</p>
+                </div>
+                <span class="w-9 h-9 rounded-xl bg-cream flex items-center justify-center text-sm">💵</span>
+              </div>
+              <div class="mt-4 pt-3 border-t border-beige/60 flex items-center justify-between text-xs text-espresso/70">
+                <span id="kpi-today-count" class="font-semibold text-coffee">0 Transaksi</span>
+                <span id="kpi-today-avg">Rata-rata Rp 0</span>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm">
+              <div class="flex justify-between items-start">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-wider uppercase text-espresso/55">Omzet Minggu Ini (7 Hari)</p>
+                  <p id="kpi-week" class="font-serif text-3xl font-bold text-coffee mt-1">Rp 0</p>
+                </div>
+                <span class="w-9 h-9 rounded-xl bg-cream flex items-center justify-center text-sm">📈</span>
+              </div>
+              <div class="mt-4 pt-3 border-t border-beige/60 flex items-center justify-between text-xs text-espresso/70">
+                <span id="kpi-week-cups" class="px-2.5 py-1 rounded-full bg-cream text-coffee font-medium">0 item terjual</span>
+                <span>Self-Pickup</span>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm">
+              <div class="flex justify-between items-start">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-wider uppercase text-espresso/55">Omzet Bulan Ini</p>
+                  <p id="kpi-month" class="font-serif text-3xl font-bold text-coffee mt-1">Rp 0</p>
+                </div>
+                <span class="w-9 h-9 rounded-xl bg-cream flex items-center justify-center text-sm">👛</span>
+              </div>
+              <div class="mt-4">
+                <div class="flex justify-between text-[11px] mb-1.5">
+                  <span class="text-espresso/65">Pencapaian Target</span>
+                  <span id="kpi-month-pct" class="font-semibold text-coffee">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-beige overflow-hidden">
+                  <div id="kpi-month-bar" class="h-full rounded-full bg-coffee transition-all" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div id="order-status-tabs" class="flex flex-wrap gap-1.5"></div>
+            <input id="order-search" oninput="renderOrdersTab()" placeholder="Cari ID pesanan / nama..." class="w-full sm:w-64 px-4 py-2 rounded-xl border border-beige bg-white text-xs">
+          </div>
+
+          <!-- Order Table -->
+          <div class="bg-white rounded-2xl border border-beige shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[820px]">
+              <thead class="bg-cream text-coffee text-xs">
+                <tr>
+                  <th class="p-4">ID Transaksi</th>
+                  <th class="p-4">Pelanggan &amp; Pesanan</th>
+                  <th class="p-4">Pembayaran</th>
+                  <th class="p-4">Bukti Bayar</th>
+                  <th class="p-4">Total</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4">Ubah Status</th>
+                </tr>
+              </thead>
+              <tbody id="orders-table-body" class="divide-y divide-beige"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 3: MENU & INVENTORY -->
+        <section id="tab-products" class="tab-panel hidden fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="font-serif text-3xl font-bold text-coffee">Menu &amp; Inventory</h1>
+              <p class="text-xs text-espresso/65 mt-1">Foto produk disimpan otomatis ke Google Drive.</p>
+            </div>
+            <button onclick="openProductModal(null)" class="bg-coffee hover:bg-caramel text-cream px-5 py-2.5 rounded-full text-sm font-medium transition">+ Tambah Produk</button>
+          </div>
+
+          <div id="low-stock-banner" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div id="prod-cat-filter" class="flex flex-wrap gap-1.5"></div>
+            <input id="prod-search" oninput="renderProductsTab()" placeholder="Cari nama produk..." class="w-full sm:w-64 px-4 py-2 rounded-xl border border-beige bg-white text-xs">
+          </div>
+
+          <div class="bg-white rounded-2xl border border-beige shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[720px]">
+              <thead class="bg-cream text-coffee text-xs">
+                <tr>
+                  <th class="p-4">Produk</th><th class="p-4">Kategori</th><th class="p-4">Harga</th>
+                  <th class="p-4">Stok</th><th class="p-4">Status</th><th class="p-4">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="products-table-body" class="divide-y divide-beige"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 4: PEMBAYARAN (QRIS / BANK) & IDENTITAS BRAND -->
+        <section id="tab-payment" class="tab-panel hidden fade-in max-w-4xl">
+          <h1 class="font-serif text-3xl font-bold text-coffee mb-2">Pembayaran &amp; Identitas Brand</h1>
+          <p class="text-sm text-espresso/70 mb-6">Perubahan QRIS, rekening bank, dan informasi toko akan langsung berlaku di web pembeli tanpa edit kode.</p>
+
+          <form onsubmit="savePaymentBrand(event)" class="space-y-6">
+            <!-- QRIS -->
+            <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <h2 class="font-serif text-xl font-bold text-coffee">Pengaturan QRIS</h2>
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-coffee cursor-pointer">
+                  <input id="set-qris-enabled" type="checkbox" class="w-4 h-4 accent-[#3B2419]">
+                  <span>Aktifkan QRIS</span>
+                </label>
+              </div>
+              <div class="grid sm:grid-cols-3 gap-5 items-start">
+                <div class="border border-dashed border-caramel/60 rounded-2xl p-3 text-center bg-offwhite">
+                  <img id="qris-set-preview" class="hidden w-full max-h-48 object-contain rounded-xl mb-2">
+                  <div id="qris-set-empty" class="h-32 flex items-center justify-center text-xs text-espresso/50">Belum ada gambar QRIS</div>
+                  <label for="qris-file" class="cursor-pointer inline-block px-4 py-1.5 rounded-full bg-coffee text-cream text-[11px] font-medium hover:bg-caramel transition">📷 Upload QRIS</label>
+                  <input id="qris-file" type="file" accept="image/*" onchange="uploadQuickAsset(event, 'qris')" class="hidden">
+                </div>
+                <div class="sm:col-span-2 space-y-3 text-sm">
+                  <div>
+                    <label class="block text-xs font-semibold text-coffee mb-1">Nama Merchant QRIS</label>
+                    <input id="set-qris-merchant" type="text" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-coffee mb-1">URL Gambar QRIS (otomatis terisi saat upload)</label>
+                    <input id="set-qris-url" type="text" oninput="syncQuickPreview('qris')" placeholder="https://..." class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite text-xs">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TRANSFER BANK -->
+            <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-serif text-xl font-bold text-coffee">Rekening Transfer Bank</h2>
+                <div class="flex items-center gap-4">
+                  <label class="inline-flex items-center gap-2 text-xs font-semibold text-coffee cursor-pointer">
+                    <input id="set-bank-enabled" type="checkbox" class="w-4 h-4 accent-[#3B2419]">
+                    <span>Aktifkan Transfer Bank</span>
+                  </label>
+                  <button type="button" onclick="addBankRow()" class="px-3.5 py-1.5 rounded-full bg-cream border border-coffee text-coffee text-xs font-medium">+ Tambah Bank</button>
+                </div>
+              </div>
+              <div id="bank-rows-container" class="space-y-3"></div>
+            </div>
+
+            <!-- BRAND & TOKO -->
+            <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm space-y-4 text-sm">
+              <h2 class="font-serif text-xl font-bold text-coffee">Logo &amp; Informasi Outlet</h2>
+              <div class="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-offwhite border border-beige">
+                <div class="w-28 h-16 flex items-center justify-center bg-white rounded-xl border border-beige p-1.5 overflow-hidden">
+                  <img id="logo-set-preview" class="hidden max-h-full max-w-full object-contain">
+                  <span id="logo-set-empty" class="text-[10px] text-espresso/50 text-center">Logo SVG Bawaan</span>
+                </div>
+                <div class="flex-1 min-w-[200px] space-y-2">
+                  <div class="flex flex-wrap gap-2">
+                    <label for="logo-file" class="cursor-pointer px-4 py-1.5 rounded-full bg-coffee text-cream text-xs font-medium">Upload Logo PNG Asli</label>
+                    <input id="logo-file" type="file" accept="image/*" onchange="uploadQuickAsset(event, 'logo')" class="hidden">
+                    <button type="button" onclick="clearCustomLogo()" class="px-3 py-1.5 rounded-full border border-beige text-xs">Pakai SVG Bawaan</button>
+                  </div>
+                  <input id="set-logo-url" type="text" oninput="syncQuickPreview('logo')" placeholder="URL Logo (kosongkan untuk SVG bawaan)" class="w-full px-3 py-1.5 rounded-lg border border-beige bg-white text-xs">
+                </div>
+              </div>
+
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Alamat Outlet</label>
+                  <input id="set-address" type="text" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Target Omzet Bulanan (Rp)</label>
+                  <input id="set-target" type="number" min="0" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Jam Buka Hari Kerja</label>
+                  <input id="set-hours-wk" type="text" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Jam Buka Akhir Pekan</label>
+                  <input id="set-hours-we" type="text" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Catatan Jam (opsional)</label>
+                  <input id="set-hours-note" type="text" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Nomor WhatsApp Toko (awalan 62)</label>
+                  <input id="set-wa-shop" type="text" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Email Kontak</label>
+                  <input id="set-email" type="email" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-coffee mb-1">Instagram (tanpa @)</label>
+                  <input id="set-ig" type="text" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="bg-coffee hover:bg-caramel text-cream px-8 py-3.5 rounded-full text-sm font-semibold shadow transition">Simpan Semua Pengaturan Pembayaran &amp; Brand</button>
+          </form>
+        </section>
+
+        <!-- TAB 5: NOTIFIKASI & KEAMANAN ADMIN -->
+        <section id="tab-settings" class="tab-panel hidden fade-in max-w-3xl space-y-6">
+          <h1 class="font-serif text-3xl font-bold text-coffee">Notifikasi &amp; Keamanan Admin</h1>
+
+          <!-- Drive Folders -->
+          <div class="bg-white p-6 rounded-2xl border border-beige shadow-sm flex flex-wrap gap-3 justify-between items-center">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-coffee">Folder Penyimpanan Google Drive</h2>
+              <p class="text-xs text-espresso/65">Folder bukti bayar bersifat privat dan hanya dapat dibuka dari console ini.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a id="assets-folder-link" target="_blank" class="px-4 py-2 rounded-full border border-coffee text-coffee text-xs font-medium hover:bg-cream">Folder Aset ↗</a>
+              <a id="proofs-folder-link" target="_blank" class="px-4 py-2 rounded-full border border-caramel text-caramel text-xs font-medium hover:bg-cream">Folder Bukti Bayar ↗</a>
+            </div>
+          </div>
+
+          <!-- Notifikasi -->
+          <form onsubmit="saveNotifSettings(event)" class="bg-white p-6 rounded-2xl border border-beige shadow-sm space-y-4 text-sm">
+            <h2 class="font-serif text-xl font-bold text-coffee">Notifikasi Pesanan Otomatis (Telegram &amp; WA)</h2>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-coffee mb-1">Gateway WhatsApp</label>
+                <select id="n-wa-prov" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+                  <option value="none">Nonaktif</option>
+                  <option value="fonnte">Fonnte</option>
+                  <option value="callmebot">CallMeBot</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-coffee mb-1">API Token WA Gateway</label>
+                <input id="n-wa-key" type="password" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+              </div>
+            </div>
+            <div class="pt-2 border-t border-beige flex items-center justify-between">
+              <span class="font-semibold text-coffee text-xs">Telegram Bot Notification</span>
+              <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+                <input id="n-tg-enabled" type="checkbox" class="w-4 h-4 accent-[#3B2419]"><span>Aktif</span>
+              </label>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <input id="n-tg-token" type="password" placeholder="Bot Token (@BotFather)" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+              <input id="n-tg-chatid" type="text" placeholder="Chat ID Admin" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+            </div>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button type="submit" class="bg-coffee hover:bg-caramel text-cream px-6 py-2.5 rounded-full text-xs font-semibold">Simpan Notifikasi</button>
+              <button type="button" onclick="sendTestNotif()" class="bg-cream border border-coffee text-coffee px-5 py-2.5 rounded-full text-xs font-medium">Kirim Tes</button>
+            </div>
+            <div id="test-notif-out" class="hidden p-3 rounded-xl bg-offwhite border border-beige text-xs space-y-1"></div>
+          </form>
+
+          <!-- Ubah Username / Password -->
+          <form onsubmit="handleChangeCredentials(event)" autocomplete="off" class="bg-white p-6 rounded-2xl border border-beige shadow-sm space-y-4 text-sm">
+            <h2 class="font-serif text-xl font-bold text-coffee">Ubah Username &amp; Password Admin</h2>
+            <p class="text-xs text-espresso/65">Password di-hash SHA-256 + salt acak dan tidak disimpan dalam bentuk teks biasa.</p>
+            <input id="cred-old" type="password" required placeholder="Password saat ini" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <input id="cred-new-user" type="text" required minlength="4" placeholder="Username baru (min. 4 karakter)" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+              <input id="cred-new-pass" type="password" required minlength="8" placeholder="Password baru (min. 8 karakter)" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-offwhite">
+            </div>
+            <button type="submit" class="bg-coffee hover:bg-caramel text-cream px-6 py-2.5 rounded-full text-xs font-semibold">Perbarui Kredensial</button>
+          </form>
+
+          <!-- Putar Link Rahasia -->
+          <div class="bg-white p-6 rounded-2xl border border-red-200 shadow-sm space-y-3">
+            <h2 class="font-serif text-lg font-bold text-red-800">Ganti Link Rahasia Web Admin</h2>
+            <p class="text-xs text-espresso/70">Jika link rahasia admin pernah terlihat orang lain, tekan tombol ini untuk membuat kunci URL baru. Link lama akan langsung menampilkan web pembeli.</p>
+            <button type="button" onclick="handleRotateUrl()" class="px-5 py-2.5 rounded-full bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Buat Link Rahasia Baru</button>
+            <div id="new-url-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs break-all"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL PRODUK -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden bg-espresso/65 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-offwhite p-6 rounded-3xl max-w-md w-full shadow-2xl border border-beige my-auto">
+      <h2 id="prod-modal-title" class="font-serif text-2xl font-bold text-coffee mb-4">Tambah Produk</h2>
+      <form onsubmit="handleSaveProduct(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="p-id">
+        <div class="bg-white border border-dashed border-caramel/60 rounded-2xl p-3 flex items-center gap-3">
+          <div class="w-16 h-16 rounded-xl bg-cream overflow-hidden shrink-0 flex items-center justify-center border border-beige">
+            <img id="p-preview" class="hidden w-full h-full object-cover">
+            <span id="p-preview-empty" class="text-[10px] text-espresso/50">Foto</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <label for="p-file" class="cursor-pointer inline-block bg-cream hover:bg-beige border border-beige px-3 py-1.5 rounded-full text-xs font-medium text-coffee">📷 Upload ke Drive</label>
+            <input id="p-file" type="file" accept="image/*" onchange="handleProdFilePicked(event)" class="hidden">
+            <p id="p-file-info" class="text-[10px] text-espresso/60 mt-1 truncate">JPG / PNG / WebP</p>
+          </div>
+        </div>
+        <input id="p-img" oninput="if(!pendingProdUpload)setProdPreview(this.value)" placeholder="Atau URL gambar manual" class="w-full px-4 py-2 rounded-xl border border-beige bg-white text-xs">
+        <input id="p-name" required placeholder="Nama Produk" class="w-full px-4 py-2 rounded-xl border border-beige bg-white">
+        <div class="grid grid-cols-2 gap-3">
+          <select id="p-cat" class="px-3 py-2 rounded-xl border border-beige bg-white">
+            <option>Coffee Series</option>
+            <option>Non-Coffee Series</option>
+            <option>Food</option>
+          </select>
+          <select id="p-badge" class="px-3 py-2 rounded-xl border border-beige bg-white">
+            <option value="">Tanpa Badge</option>
+            <option>Best Seller</option>
+            <option>New</option>
+            <option>Classic</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input id="p-price" type="number" min="0" required placeholder="Harga (Rp)" class="w-full px-4 py-2 rounded-xl border border-beige bg-white">
+          <input id="p-stock" type="number" min="0" required placeholder="Stok" class="w-full px-4 py-2 rounded-xl border border-beige bg-white">
+        </div>
+        <textarea id="p-desc" rows="2" placeholder="Deskripsi singkat" class="w-full px-4 py-2 rounded-xl border border-beige bg-white"></textarea>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeProductModal()" class="w-1/2 py-2.5 rounded-full border border-beige">Batal</button>
+          <button type="submit" class="w-1/2 py-2.5 rounded-full bg-coffee text-cream font-medium">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL BUKTI BAYAR PRIVAT -->
+  <div id="proof-modal" onclick="this.classList.add('hidden')" class="fixed inset-0 z-50 hidden bg-espresso/80 flex items-center justify-center p-4">
+    <div class="bg-white p-5 rounded-3xl max-w-md w-full shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif font-bold text-coffee text-lg">Bukti Pembayaran</h3>
+        <button onclick="document.getElementById('proof-modal').classList.add('hidden')" class="text-sm text-espresso/60 hover:text-coffee">✕</button>
+      </div>
+      <p id="proof-modal-meta" class="text-xs text-espresso/65 mb-3"></p>
+      <img id="proof-modal-img" class="w-full max-h-[65vh] object-contain rounded-2xl border border-beige bg-offwhite">
+    </div>
+  </div>
+
+  <script>
+    const ORDER_STATUS_LIST = ['Semua', 'Menunggu Verifikasi', 'Diproses Barista', 'Siap Diambil', 'Selesai', 'Ditolak / Batal'];
+    const PROD_CATS = ['All Menu', 'Coffee Series', 'Non-Coffee Series', 'Food'];
+
+    let token = '';
+    let data = { products: [], orders: [], settings: {}, bankAccounts: [] };
+    let orderFilterStatus = 'Semua';
+    let prodFilterCat = 'All Menu';
+    let pendingProdUpload = null;
+    let salesChart = null;
+    let bankRows = [];
+
+    const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function logoSVG(h = 44) {
+      return `<svg viewBox="0 0 260 124" style="height:${h}px;width:auto;">
+        <rect x="6" y="6" width="248" height="112" rx="56" fill="#547D2C"/>
+        <g transform="translate(34,62) rotate(-18)"><ellipse cx="0" cy="0" rx="10" ry="15" fill="#FFF"/><path d="M-2 -14 C3 -5 -3 5 2 14" stroke="#547D2C" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+        <path d="M26 30 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#FFF"/>
+        <g transform="translate(226,62) rotate(18)"><ellipse cx="0" cy="0" rx="10" ry="15" fill="#FFF"/><path d="M2 -14 C-3 -5 3 5 -2 14" stroke="#547D2C" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+        <path d="M234 30 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#FFF"/>
+        <defs><path id="admSazeeArc" d="M 42,68 Q 130,38 218,68"/></defs>
+        <text fill="#FFF" font-family="Poppins, sans-serif" font-weight="800" font-size="48" letter-spacing="1.5" text-anchor="middle"><textPath href="#admSazeeArc" startOffset="50%">SAZEE</textPath></text>
+        <text x="130" y="96" fill="#FFF" font-family="Poppins, sans-serif" font-weight="600" font-size="18.5" text-anchor="middle">Coffee and Eatery</text>
+      </svg>`;
+    }
+
+    function applyLogos(url) {
+      const html = url ? `<img src="${esc(url)}" class="max-h-12 w-auto object-contain rounded-lg">` : logoSVG(44);
+      document.querySelectorAll('.logo-slot').forEach(el => { el.innerHTML = html; });
+    }
+
+    function setLoading(show, text = 'Memproses...') {
+      document.getElementById('loader-text').innerText = text;
+      document.getElementById('loader').classList.toggle('hidden', !show);
+    }
+
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.className = 'fixed bottom-5 right-5 z-[80] max-w-sm px-5 py-3 rounded-2xl shadow-xl text-sm fade-in ' +
+        (isErr ? 'bg-red-700 text-white' : 'bg-coffee text-cream border border-caramel/40');
+      t.classList.remove('hidden');
+      clearTimeout(window.__tTimer);
+      window.__tTimer = setTimeout(() => t.classList.add('hidden'), 3400);
+    }
+
+    function onRpcErr(err) {
+      setLoading(false);
+      const msg = err && err.message ? err.message : String(err);
+      if (msg.includes('SESSION_EXPIRED')) {
+        showToast('Sesi habis, silakan login ulang.', true);
+        logout(true);
+      } else {
+        showToast(msg, true);
+      }
+    }
+
+    function togglePassVisibility(id, btn) {
+      const inp = document.getElementById(id);
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.innerText = show ? 'Tutup' : 'Lihat';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      document.getElementById('login-error').classList.add('hidden');
+      const u = document.getElementById('login-user').value.trim();
+      const p = document.getElementById('login-pass').value;
+      setLoading(true, 'Memverifikasi...');
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.ok) {
+            token = res.token;
+            document.getElementById('login-pass').value = '';
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('admin-shell').classList.remove('hidden');
+            document.getElementById('sidebar-username').innerText = res.adminName || u;
+            showTab('dashboard');
+            loadAdminData();
+          } else {
+            setLoading(false);
+            const box = document.getElementById('login-error');
+            box.innerText = (res && res.message) || 'Login gagal.';
+            box.classList.remove('hidden');
+          }
+        })
+        .withFailureHandler(onRpcErr)
+        .verifyAdmin(u, p);
+    }
+
+    function logout(skipRpc = false) {
+      if (!skipRpc && token) google.script.run.logoutAdminSession(token);
+      token = '';
+      document.getElementById('admin-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.adm-nav').forEach(b => {
+        const active = b.dataset.nav === tab;
+        b.className = 'adm-nav whitespace-nowrap text-left px-3.5 py-2.5 rounded-xl flex items-center ' +
+          (b.dataset.nav === 'orders' ? 'justify-between gap-2 ' : 'gap-2.5 ') +
+          (active ? 'bg-white/15 text-cream font-semibold' : 'text-cream/75 hover:bg-white/10');
+      });
+    }
+
+    function loadAdminData() {
+      setLoading(true, 'Memuat data...');
+      google.script.run
+        .withSuccessHandler(res => {
+          data = res;
+          applyLogos((res.settings && res.settings.LogoUrl) || '');
+          document.getElementById('sidebar-username').innerText = res.adminName || 'Admin';
+          renderDashboard();
+          renderOrdersTab();
+          renderProductsTab();
+          fillSettingsForms();
+          setLoading(false);
+        })
+        .withFailureHandler(onRpcErr)
+        .getAdminData(token);
+    }
+
+    function validOrders() {
+      return (data.orders || []).filter(o => o.status !== 'Ditolak / Batal');
+    }
+
+    function renderDashboard() {
+      const orders = data.orders || [];
+      const paid = validOrders();
+      const pending = orders.filter(o => o.status === 'Menunggu Verifikasi').length;
+      const monthRev = paid.filter(o => o.date.startsWith(data.monthStr)).reduce((s, o) => s + o.total, 0);
+      const lowStock = (data.products || []).filter(p => p.stock < 10).length;
+
+      document.getElementById('dash-rev-month').innerText = rp(monthRev);
+      document.getElementById('dash-pending').innerText = pending;
+      document.getElementById('dash-products').innerText = (data.products || []).length;
+      document.getElementById('dash-lowstock').innerText = lowStock;
+
+      const pBadge = document.getElementById('nav-pending-badge');
+      pBadge.innerText = pending;
+      pBadge.classList.toggle('hidden', pending === 0);
+      document.getElementById('topbar-dot').classList.toggle('hidden', pending === 0);
+
+      document.getElementById('dash-recent-orders').innerHTML = orders.slice(0, 5).map(o => `
+        <div class="p-3 rounded-xl bg-offwhite border border-beige/60 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold text-coffee text-xs truncate">${esc(o.customer)} • ${esc(o.id)}</p>
+            <p class="text-[11px] text-espresso/60">${esc(o.status)}</p>
+          </div>
+          <span class="text-xs font-bold text-caramel shrink-0">${rp(o.total)}</span>
+        </div>`).join('') || '<p class="text-xs text-espresso/60">Belum ada pesanan masuk.</p>';
+
+      // Chart 7 hari terakhir
+      const labels = [];
+      const values = [];
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date(Date.now() - i * 86400000);
+        const iso = dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+        labels.push(iso.slice(5));
+        values.push(paid.filter(o => o.date.startsWith(iso)).reduce((s, o) => s + o.total, 0));
+      }
+      const ctx = document.getElementById('salesChart').getContext('2d');
+      if (salesChart) salesChart.destroy();
+      salesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Omzet (Rp)',
+            data: values,
+            borderColor: '#C58B55',
+            backgroundColor: 'rgba(197,139,85,0.16)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      });
+    }
+
+    function statusBadge(s) {
+      if (s === 'Menunggu Verifikasi') return 'bg-amber-100 text-amber-800';
+      if (s === 'Diproses Barista') return 'bg-blue-100 text-blue-800';
+      if (s === 'Siap Diambil') return 'bg-purple-100 text-purple-800';
+      if (s === 'Selesai') return 'bg-emerald-100 text-emerald-800';
+      return 'bg-red-100 text-red-700';
+    }
+
+    function getFilteredOrders() {
+      const range = document.getElementById('report-range').value;
+      const q = (document.getElementById('order-search').value || '').toLowerCase();
+      return (data.orders || []).filter(o => {
+        const day = o.date.slice(0, 10);
+        if (range === 'today' && day !== data.todayStr) return false;
+        if (range === 'week' && day < data.weekStartStr) return false;
+        if (range === 'month' && !day.startsWith(data.monthStr)) return false;
+        if (orderFilterStatus !== 'Semua' && o.status !== orderFilterStatus) return false;
+        if (q && !(o.id.toLowerCase().includes(q) || o.customer.toLowerCase().includes(q))) return false;
+        return true;
+      });
+    }
+
+    function renderOrdersTab() {
+      const paid = validOrders();
+      const todayOrd = paid.filter(o => o.date.slice(0, 10) === data.todayStr);
+      const todayRev = todayOrd.reduce((s, o) => s + o.total, 0);
+      const weekOrd = paid.filter(o => o.date.slice(0, 10) >= data.weekStartStr);
+      const weekRev = weekOrd.reduce((s, o) => s + o.total, 0);
+      const weekCups = weekOrd.reduce((s, o) => s + (o.items || []).reduce((k, it) => k + (Number(it.qty) || 0), 0), 0);
+      const monthRev = paid.filter(o => o.date.startsWith(data.monthStr)).reduce((s, o) => s + o.total, 0);
+      const target = Math.max(1, Number((data.settings && data.settings.MonthlyTarget) || 80000000));
+      const pct = Math.min(100, Math.round((monthRev / target) * 100));
+
+      document.getElementById('kpi-today').innerText = rp(todayRev);
+      document.getElementById('kpi-today-count').innerText = todayOrd.length + ' Transaksi';
+      document.getElementById('kpi-today-avg').innerText = 'Rata-rata ' + rp(todayOrd.length ? Math.round(todayRev / todayOrd.length) : 0);
+      document.getElementById('kpi-week').innerText = rp(weekRev);
+      document.getElementById('kpi-week-cups').innerText = weekCups + ' item terjual';
+      document.getElementById('kpi-month').innerText = rp(monthRev);
+      document.getElementById('kpi-month-pct').innerText = `${pct}% dari ${rp(target)}`;
+      document.getElementById('kpi-month-bar').style.width = pct + '%';
+
+      document.getElementById('order-status-tabs').innerHTML = ORDER_STATUS_LIST.map(st => {
+        const cnt = st === 'Semua' ? (data.orders || []).length : (data.orders || []).filter(o => o.status === st).length;
+        const active = orderFilterStatus === st;
+        return `<button onclick="orderFilterStatus='${st}';renderOrdersTab()" class="px-3.5 py-1.5 rounded-full text-[11px] font-medium ${active ? 'bg-coffee text-cream' : 'bg-cream text-coffee hover:bg-beige'}">${st} (${cnt})</button>`;
+      }).join('');
+
+      const rows = getFilteredOrders();
+      document.getElementById('orders-table-body').innerHTML = rows.map(o => {
+        const itemsText = (o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(', ');
+        return `
+          <tr>
+            <td class="p-4 whitespace-nowrap"><p class="font-mono font-bold text-coffee text-xs">${esc(o.id)}</p><p class="text-[11px] text-espresso/60">${esc(o.date)}</p></td>
+            <td class="p-4"><p class="font-semibold text-coffee text-xs">${esc(o.customer)} • <span class="font-normal">${esc(o.whatsapp)}</span></p><p class="text-[11px] text-espresso/75">${itemsText}</p>${o.notes && o.notes !== '-' ? `<p class="text-[10px] text-caramel italic">Catatan: ${esc(o.notes)}</p>` : ''}</td>
+            <td class="p-4 text-xs"><p class="font-medium text-coffee">${esc(o.paymentMethod)}</p><p class="text-[10px] text-espresso/55">Pickup di Kasir</p></td>
+            <td class="p-4">${o.proofFileId ? `<button onclick="viewProof('${esc(o.proofFileId)}','${esc(o.id)} • ${esc(o.customer)}')" class="px-3 py-1 rounded-full bg-cream border border-caramel/50 text-coffee text-[11px] font-medium hover:bg-beige">👁 Lihat Bukti</button>` : '<span class="text-xs text-espresso/40">-</span>'}</td>
+            <td class="p-4 font-bold text-caramel text-xs whitespace-nowrap">${rp(o.total)}</td>
+            <td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap ${statusBadge(o.status)}">${esc(o.status)}</span></td>
+            <td class="p-4">
+              <select onchange="changeOrderStatus('${esc(o.id)}', this.value)" class="border border-beige rounded-lg px-2 py-1 text-[11px] bg-white">
+                ${ORDER_STATUS_LIST.slice(1).map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </td>
+          </tr>`;
+      }).join('') || '<tr><td colspan="7" class="p-8 text-center text-xs text-espresso/60">Tidak ada transaksi sesuai filter.</td></tr>';
+    }
+
+    function viewProof(fileId, meta) {
+      setLoading(true, 'Membuka bukti bayar privat...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          document.getElementById('proof-modal-meta').innerText = meta;
+          document.getElementById('proof-modal-img').src = res.dataUrl;
+          document.getElementById('proof-modal').classList.remove('hidden');
+        })
+        .withFailureHandler(onRpcErr)
+        .getPaymentProof(token, fileId);
+    }
+
+    function changeOrderStatus(id, status) {
+      setLoading(true, 'Memperbarui status...');
+      google.script.run
+        .withSuccessHandler(() => { showToast('Status ' + id + ' → ' + status); loadAdminData(); })
+        .withFailureHandler(onRpcErr)
+        .updateOrderStatus(token, id, status);
+    }
+
+    function exportCSV() {
+      const rows = getFilteredOrders();
+      let csv = 'OrderID,Date,Customer,WhatsApp,Method,PaymentMethod,Total,Status\n';
+      rows.forEach(o => {
+        csv += `"${o.id}","${o.date}","${String(o.customer).replace(/"/g,'""')}","${o.whatsapp}","${o.method}","${String(o.paymentMethod).replace(/"/g,'""')}",${o.total},"${o.status}"\n`;
+      });
+      const a = document.createElement('a');
+      a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+      a.download = 'Laporan_RAMU_SAZEE_' + (data.todayStr || 'export') + '.csv';
+      a.click();
+    }
+
+    /* ================= MENU & INVENTORY ================= */
+    function renderProductsTab() {
+      const low = (data.products || []).filter(p => p.stock < 10);
+      const banner = document.getElementById('low-stock-banner');
+      if (low.length) {
+        banner.innerHTML = '⚠️ <strong>Peringatan Stok Menipis:</strong> ' + low.map(p => `${esc(p.name)} (${p.stock})`).join(', ');
+        banner.classList.remove('hidden');
+      } else banner.classList.add('hidden');
+
+      document.getElementById('prod-cat-filter').innerHTML = PROD_CATS.map(c => {
+        const active = prodFilterCat === c;
+        return `<button onclick="prodFilterCat='${c}';renderProductsTab()" class="px-3.5 py-1.5 rounded-full text-[11px] font-medium ${active ? 'bg-coffee text-cream' : 'bg-cream text-coffee hover:bg-beige'}">${c}</button>`;
+      }).join('');
+
+      const q = (document.getElementById('prod-search').value || '').toLowerCase();
+      const list = (data.products || []).filter(p => (prodFilterCat === 'All Menu' || p.category === prodFilterCat) && p.name.toLowerCase().includes(q));
+
+      document.getElementById('products-table-body').innerHTML = list.map(p => {
+        const st = p.stock === 0 ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold">Out of Stock</span>'
+                 : p.stock < 10 ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">Low Stock</span>'
+                 : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">In Stock</span>';
+        return `
+          <tr>
+            <td class="p-4 flex items-center gap-3"><img src="${esc(p.image)}" class="w-10 h-10 rounded-lg object-cover bg-cream"><span class="font-medium text-coffee text-xs">${esc(p.name)} ${p.badge ? `<span class="ml-1 px-1.5 py-0.5 bg-cream rounded text-[9px] text-caramel">${esc(p.badge)}</span>` : ''}</span></td>
+            <td class="p-4 text-xs">${esc(p.category)}</td>
+            <td class="p-4 text-xs font-semibold">${rp(p.price)}</td>
+            <td class="p-4 text-xs font-bold">${p.stock}</td>
+            <td class="p-4">${st}</td>
+            <td class="p-4 text-xs space-x-2 whitespace-nowrap">
+              <button onclick="openProductModalById('${esc(p.id)}')" class="text-caramel font-medium hover:underline">Edit</button>
+              <button onclick="handleDeleteProduct('${esc(p.id)}')" class="text-red-600 hover:underline">Hapus</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function setProdPreview(src) {
+      const img = document.getElementById('p-preview');
+      const emp = document.getElementById('p-preview-empty');
+      if (src) { img.src = src; img.classList.remove('hidden'); emp.classList.add('hidden'); }
+      else { img.classList.add('hidden'); emp.classList.remove('hidden'); }
+    }
+
+    function compressImg(file, maxW = 1000, quality = 0.84) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file.'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('File bukan gambar valid.'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxW) { height = Math.round(height * (maxW / width)); width = maxW; }
+            const c = document.createElement('canvas'); c.width = width; c.height = height;
+            c.getContext('2d').drawImage(img, 0, 0, width, height);
+            const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            resolve({ dataUrl: c.toDataURL(mime, mime === 'image/jpeg' ? quality : undefined), fileName: file.name.replace(/\.[^.]+$/, '') + (mime === 'image/png' ? '.png' : '.jpg') });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleProdFilePicked(e) {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        pendingProdUpload = await compressImg(f);
+        setProdPreview(pendingProdUpload.dataUrl);
+        document.getElementById('p-file-info').innerText = 'Siap upload: ' + pendingProdUpload.fileName;
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    function openProductModalById(id) { openProductModal((data.products || []).find(p => p.id === id) || null); }
+
+    function openProductModal(p) {
+      pendingProdUpload = null;
+      document.getElementById('p-file').value = '';
+      document.getElementById('p-file-info').innerText = 'JPG / PNG / WebP';
+      document.getElementById('prod-modal-title').innerText = p ? 'Edit Produk' : 'Tambah Produk';
+      document.getElementById('p-id').value = p ? p.id : '';
+      document.getElementById('p-name').value = p ? p.name : '';
+      document.getElementById('p-cat').value = p ? p.category : 'Coffee Series';
+      document.getElementById('p-badge').value = p ? p.badge : '';
+      document.getElementById('p-price').value = p ? p.price : '';
+      document.getElementById('p-stock').value = p ? p.stock : '';
+      document.getElementById('p-img').value = p ? p.image : '';
+      document.getElementById('p-desc').value = p ? p.desc : '';
+      setProdPreview(p ? p.image : '');
+      document.getElementById('product-modal').classList.remove('hidden');
+    }
+
+    function closeProductModal() { document.getElementById('product-modal').classList.add('hidden'); }
+
+    function handleSaveProduct(e) {
+      e.preventDefault();
+      const saveNow = imgUrl => {
+        setLoading(true, 'Menyimpan produk...');
+        google.script.run
+          .withSuccessHandler(() => { closeProductModal(); showToast('Produk disimpan.'); loadAdminData(); })
+          .withFailureHandler(onRpcErr)
+          .saveProduct(token, {
+            id: document.getElementById('p-id').value,
+            name: document.getElementById('p-name').value.trim(),
+            category: document.getElementById('p-cat').value,
+            badge: document.getElementById('p-badge').value,
+            price: document.getElementById('p-price').value,
+            stock: document.getElementById('p-stock').value,
+            desc: document.getElementById('p-desc').value.trim(),
+            image: imgUrl
+          });
+      };
+      if (pendingProdUpload) {
+        setLoading(true, 'Mengunggah foto ke Drive...');
+        google.script.run
+          .withSuccessHandler(res => { pendingProdUpload = null; saveNow(res.url); })
+          .withFailureHandler(onRpcErr)
+          .uploadAssetToDrive(token, pendingProdUpload.dataUrl, pendingProdUpload.fileName);
+      } else saveNow(document.getElementById('p-img').value.trim());
+    }
+
+    function handleDeleteProduct(id) {
+      if (!confirm('Hapus produk ini?')) return;
+      setLoading(true, 'Menghapus...');
+      google.script.run
+        .withSuccessHandler(() => { showToast('Produk dihapus.'); loadAdminData(); })
+        .withFailureHandler(onRpcErr)
+        .deleteProduct(token, id);
+    }
+
+    /* ================= PEMBAYARAN, BRAND & NOTIFIKASI ================= */
+    function fillSettingsForms() {
+      const s = data.settings || {};
+      document.getElementById('set-qris-enabled').checked = s.QrisEnabled === 'true';
+      document.getElementById('set-qris-merchant').value = s.QrisMerchantName || '';
+      document.getElementById('set-qris-url').value = s.QrisImageUrl || '';
+      syncQuickPreview('qris');
+
+      document.getElementById('set-bank-enabled').checked = s.BankEnabled === 'true';
+      bankRows = (data.bankAccounts || []).map(b => ({ ...b }));
+      if (!bankRows.length) bankRows.push({ bank: 'BCA', number: '', name: 'RAMU SAZEE' });
+      renderBankRows();
+
+      document.getElementById('set-logo-url').value = s.LogoUrl || '';
+      syncQuickPreview('logo');
+      document.getElementById('set-address').value = s.ShopAddress || '';
+      document.getElementById('set-target').value = s.MonthlyTarget || '80000000';
+      document.getElementById('set-hours-wk').value = s.HoursWeekday || '';
+      document.getElementById('set-hours-we').value = s.HoursWeekend || '';
+      document.getElementById('set-hours-note').value = s.HoursNote || '';
+      document.getElementById('set-wa-shop').value = s.AdminWA || '';
+      document.getElementById('set-email').value = s.ShopEmail || '';
+      document.getElementById('set-ig').value = s.ShopInstagram || '';
+
+      document.getElementById('n-wa-prov').value = s.WaProvider || 'none';
+      document.getElementById('n-wa-key').value = s.WaApiKey || '';
+      document.getElementById('n-tg-enabled').checked = s.TelegramEnabled === 'true';
+      document.getElementById('n-tg-token').value = s.TelegramBotToken || '';
+      document.getElementById('n-tg-chatid').value = s.TelegramChatId || '';
+
+      if (data.assetsFolderUrl) document.getElementById('assets-folder-link').href = data.assetsFolderUrl;
+      if (data.proofsFolderUrl) document.getElementById('proofs-folder-link').href = data.proofsFolderUrl;
+    }
+
+    function syncQuickPreview(type) {
+      const url = document.getElementById(type === 'qris' ? 'set-qris-url' : 'set-logo-url').value.trim();
+      const img = document.getElementById(type + '-set-preview');
+      const emp = document.getElementById(type + '-set-empty');
+      if (url) { img.src = url; img.classList.remove('hidden'); emp.classList.add('hidden'); }
+      else { img.classList.add('hidden'); emp.classList.remove('hidden'); }
+    }
+
+    function clearCustomLogo() {
+      document.getElementById('set-logo-url').value = '';
+      syncQuickPreview('logo');
+    }
+
+    async function uploadQuickAsset(e, type) {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const c = await compressImg(f, 1200, 0.9);
+        setLoading(true, 'Mengunggah ' + type.toUpperCase() + ' ke Drive...');
+        google.script.run
+          .withSuccessHandler(res => {
+            setLoading(false);
+            document.getElementById(type === 'qris' ? 'set-qris-url' : 'set-logo-url').value = res.url;
+            syncQuickPreview(type);
+            showToast(type.toUpperCase() + ' berhasil diunggah. Klik Simpan untuk menerapkan.');
+          })
+          .withFailureHandler(onRpcErr)
+          .uploadAssetToDrive(token, c.dataUrl, type + '_' + c.fileName);
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    function renderBankRows() {
+      document.getElementById('bank-rows-container').innerHTML = bankRows.map((b, i) => `
+        <div class="grid sm:grid-cols-12 gap-2.5 items-center bg-offwhite p-3 rounded-xl border border-beige text-xs">
+          <input value="${esc(b.bank)}" oninput="bankRows[${i}].bank=this.value" placeholder="Bank (BCA/Mandiri)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-beige bg-white">
+          <input value="${esc(b.number)}" oninput="bankRows[${i}].number=this.value" placeholder="No. Rekening" class="sm:col-span-4 px-3 py-2 rounded-lg border border-beige bg-white font-mono">
+          <input value="${esc(b.name)}" oninput="bankRows[${i}].name=this.value" placeholder="Atas Nama" class="sm:col-span-4 px-3 py-2 rounded-lg border border-beige bg-white">
+          <button type="button" onclick="bankRows.splice(${i},1);renderBankRows()" class="sm:col-span-1 text-red-600 font-bold hover:bg-red-50 rounded-lg py-2">✕</button>
+        </div>`).join('');
+    }
+
+    function addBankRow() {
+      bankRows.push({ bank: '', number: '', name: '' });
+      renderBankRows();
+    }
+
+    function savePaymentBrand(e) {
+      e.preventDefault();
+      setLoading(true, 'Menyimpan pengaturan...');
+      google.script.run
+        .withSuccessHandler(() => { showToast('Pengaturan pembayaran & brand tersimpan.'); loadAdminData(); })
+        .withFailureHandler(onRpcErr)
+        .savePaymentAndBrandSettings(token, {
+          QrisEnabled: document.getElementById('set-qris-enabled').checked,
+          QrisMerchantName: document.getElementById('set-qris-merchant').value.trim(),
+          QrisImageUrl: document.getElementById('set-qris-url').value.trim(),
+          BankEnabled: document.getElementById('set-bank-enabled').checked,
+          BankAccounts: bankRows,
+          LogoUrl: document.getElementById('set-logo-url').value.trim(),
+          ShopAddress: document.getElementById('set-address').value.trim(),
+          MonthlyTarget: document.getElementById('set-target').value,
+          HoursWeekday: document.getElementById('set-hours-wk').value.trim(),
+          HoursWeekend: document.getElementById('set-hours-we').value.trim(),
+          HoursNote: document.getElementById('set-hours-note').value.trim(),
+          AdminWA: document.getElementById('set-wa-shop').value.trim(),
+          ShopEmail: document.getElementById('set-email').value.trim(),
+          ShopInstagram: document.getElementById('set-ig').value.trim()
+        });
+    }
+
+    function saveNotifSettings(e) {
+      e.preventDefault();
+      setLoading(true, 'Menyimpan notifikasi...');
+      google.script.run
+        .withSuccessHandler(() => { showToast('Pengaturan notifikasi disimpan.'); loadAdminData(); })
+        .withFailureHandler(onRpcErr)
+        .saveNotificationSettings(token, {
+          AdminWA: document.getElementById('set-wa-shop').value.trim(),
+          WaProvider: document.getElementById('n-wa-prov').value,
+          WaApiKey: document.getElementById('n-wa-key').value.trim(),
+          TelegramEnabled: document.getElementById('n-tg-enabled').checked,
+          TelegramBotToken: document.getElementById('n-tg-token').value.trim(),
+          TelegramChatId: document.getElementById('n-tg-chatid').value.trim()
+        });
+    }
+
+    function sendTestNotif() {
+      setLoading(true, 'Mengirim notifikasi tes...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          const out = document.getElementById('test-notif-out');
+          const icon = r => r.ok ? '✅' : r.skipped ? '⚪' : '❌';
+          out.innerHTML = `<div>${icon(res.telegram)} <strong>Telegram:</strong> ${esc(res.telegram.detail)}</div>
+                           <div>${icon(res.whatsapp)} <strong>WhatsApp:</strong> ${esc(res.whatsapp.detail)}</div>`;
+          out.classList.remove('hidden');
+        })
+        .withFailureHandler(onRpcErr)
+        .testNotifications(token);
+    }
+
+    function handleChangeCredentials(e) {
+      e.preventDefault();
+      setLoading(true, 'Memperbarui password...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          document.getElementById('cred-old').value = '';
+          document.getElementById('cred-new-pass').value = '';
+          document.getElementById('sidebar-username').innerText = res.adminName;
+          showToast('Username & password admin berhasil diperbarui.');
+        })
+        .withFailureHandler(onRpcErr)
+        .changeAdminCredentials(
+          token,
+          document.getElementById('cred-old').value,
+          document.getElementById('cred-new-user').value.trim(),
+          document.getElementById('cred-new-pass').value
+        );
+    }
+
+    function handleRotateUrl() {
+      if (!confirm('Buat link rahasia baru? Link lama akan langsung tidak bisa dipakai lagi!')) return;
+      setLoading(true, 'Membuat kunci URL baru...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setLoading(false);
+          const box = document.getElementById('new-url-box');
+          box.innerHTML = `<strong>Simpan link baru ini sekarang:</strong><br><a href="${esc(res.newAdminUrl)}" target="_blank" class="underline text-coffee">${esc(res.newAdminUrl)}</a>`;
+          box.classList.remove('hidden');
+        })
+        .withFailureHandler(onRpcErr)
+        .rotateSecretUrlFromAdmin(token);
+    }
+
+    window.onload = () => {
+      applyLogos('');
+      if (PUBLIC_SHOP_URL) document.getElementById('public-shop-link').href = PUBLIC_SHOP_URL;
+      google.script.run
+        .withSuccessHandler(configured => {
+          document.getElementById('not-configured-alert').classList.toggle('hidden', Boolean(configured));
+        })
+        .isAdminConfigured();
+    };
+  </script>
+</body>
+</html>

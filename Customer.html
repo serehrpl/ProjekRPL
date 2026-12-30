@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>RAMU SAZEE | Modern Artisan Coffee Shop</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,600&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            coffee: '#3B2419',
+            cream: '#F5EBDD',
+            caramel: '#C58B55',
+            offwhite: '#FAF7F1',
+            espresso: '#29201B',
+            beige: '#E8D9C5',
+            sazee: '#547D2C'
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'serif'],
+            sans: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #FAF7F1; color: #29201B; font-family: 'Poppins', sans-serif; }
+    .font-serif { font-family: 'Playfair Display', serif; }
+    .glass-nav { background: rgba(250, 247, 241, 0.94); backdrop-filter: blur(10px); }
+    .fade-in { animation: fadeIn 0.3s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="antialiased selection:bg-caramel selection:text-white min-h-screen flex flex-col">
+
+  <!-- LOADER -->
+  <div id="loader" class="fixed inset-0 z-50 bg-offwhite/92 flex flex-col items-center justify-center px-4">
+    <div class="w-12 h-12 border-4 border-beige border-t-coffee rounded-full animate-spin mb-3"></div>
+    <p id="loader-text" class="font-serif text-coffee text-lg tracking-wider text-center">RAMU SAZEE...</p>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden max-w-sm px-5 py-3 rounded-2xl shadow-xl text-sm"></div>
+
+  <!-- QRIS ZOOM MODAL -->
+  <div id="qris-zoom-modal" onclick="this.classList.add('hidden')" class="fixed inset-0 z-50 hidden bg-espresso/80 flex items-center justify-center p-4">
+    <div class="bg-white p-5 rounded-3xl max-w-md w-full text-center" onclick="event.stopPropagation()">
+      <p class="font-serif font-bold text-coffee text-lg mb-3">Scan QRIS Pembayaran</p>
+      <img id="qris-zoom-img" class="w-full rounded-2xl border border-beige mb-4">
+      <button onclick="document.getElementById('qris-zoom-modal').classList.add('hidden')" class="px-6 py-2 rounded-full bg-coffee text-cream text-sm">Tutup</button>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-beige">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <button onclick="showPage('home')" class="flex items-center gap-3 shrink-0 text-left">
+        <span class="brand-logo-slot h-11 flex items-center"></span>
+      </button>
+
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-espresso">
+        <button onclick="showPage('home')" class="nav-link hover:text-caramel transition" data-page="home">Home</button>
+        <button onclick="showPage('menu')" class="nav-link hover:text-caramel transition" data-page="menu">Menu</button>
+        <button onclick="scrollToSection('about')" class="hover:text-caramel transition">About Us</button>
+        <button onclick="scrollToSection('contact')" class="hover:text-caramel transition">Contact</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="showPage('menu')" class="md:hidden text-xs font-medium text-coffee border border-beige px-3 py-2 rounded-full">Menu</button>
+        <button onclick="showPage('checkout')" class="bg-coffee hover:bg-caramel text-cream px-4 sm:px-5 py-2.5 rounded-full text-sm font-medium transition shadow-md flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6h12.8M9 21a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
+          </svg>
+          <span>Keranjang</span>
+          <span id="cart-badge" class="bg-caramel text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PAGE 1: HOMEPAGE -->
+  <main id="page-home" class="page-view fade-in">
+    <!-- Hero -->
+    <section class="relative bg-cream overflow-hidden border-b border-beige/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-22 grid lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-beige text-coffee text-[11px] font-semibold tracking-widest uppercase mb-5">
+            <span class="w-1.5 h-1.5 rounded-full bg-caramel"></span> Artisan Coffee &amp; Eatery • Self-Pickup
+          </span>
+          <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-coffee leading-tight mb-6">
+            A Little Happiness <span class="italic text-caramel font-medium">in Every Cup</span>
+          </h1>
+          <p class="text-espresso/80 text-base sm:text-lg mb-8 leading-relaxed max-w-xl">
+            Menghadirkan kebahagiaan dan koneksi yang bermakna di setiap cangkir kopi serta hidangan hangat yang diracik segar. Pesan online, bayar praktis via QRIS/Bank, lalu langsung ambil di kasir tanpa antre.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="showPage('menu')" class="bg-caramel hover:bg-coffee text-white px-7 py-3.5 rounded-full font-medium transition shadow-lg">Explore Our Menu</button>
+            <button onclick="showPage('checkout')" class="bg-coffee hover:bg-espresso text-cream px-7 py-3.5 rounded-full font-medium transition shadow-md">Keranjang Saya</button>
+          </div>
+          <div class="grid grid-cols-3 gap-4 mt-10 max-w-md pt-6 border-t border-beige">
+            <div><p class="font-serif text-2xl font-bold text-coffee">100%</p><p class="text-[11px] text-espresso/65">Arabika &amp; Aren Asli</p></div>
+            <div><p class="font-serif text-2xl font-bold text-coffee">QRIS</p><p class="text-[11px] text-espresso/65">Bayar Instan &amp; Bank</p></div>
+            <div><p class="font-serif text-2xl font-bold text-coffee">Kasir</p><p class="text-[11px] text-espresso/65">Khusus Ambil Sendiri</p></div>
+          </div>
+        </div>
+        <div class="relative">
+          <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900" alt="RAMU SAZEE Brew" class="rounded-[2rem] shadow-2xl object-cover h-[420px] w-full">
+          <div class="absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[290px] bg-offwhite/95 backdrop-blur p-4 rounded-2xl shadow-xl border border-beige flex items-center justify-between gap-4">
+            <div>
+              <p class="font-serif font-bold text-coffee text-sm">Freshly Brewed Daily</p>
+              <p class="text-[11px] text-espresso/65">Siap diambil hangat di kasir</p>
+            </div>
+            <button onclick="showPage('menu')" class="px-4 py-1.5 rounded-full bg-coffee text-cream text-xs font-medium shrink-0">Menu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Best Sellers -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div class="flex flex-wrap justify-between items-end gap-4 mb-10">
+        <div>
+          <p class="text-caramel text-xs font-semibold uppercase tracking-widest">Signature Selection</p>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-coffee mt-1">Signature Artisan Brews</h2>
+          <p class="text-sm text-espresso/70 mt-1">Menu pilihan favorit pelanggan kami setiap harinya.</p>
+        </div>
+        <button onclick="showPage('menu')" class="text-sm font-semibold text-caramel hover:text-coffee transition">Lihat Semua Menu &rarr;</button>
+      </div>
+      <div id="home-bestsellers" class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"></div>
+    </section>
+
+    <!-- About Us: Moodboard & Sensory Journey -->
+    <section id="about" class="bg-cream/60 border-y border-beige/60 py-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
+        <!-- Moodboard Card -->
+        <div class="bg-offwhite p-5 sm:p-6 rounded-[2rem] border border-beige shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <p class="font-serif italic text-coffee text-lg font-medium">Moodboard &amp; Sensory Journey</p>
+            <span class="text-[10px] tracking-widest font-semibold text-espresso/60 uppercase">EST. 2021</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <img src="https://images.unsplash.com/photo-1511920170033-f8396924c348?w=400" alt="Espresso" class="rounded-2xl aspect-square object-cover w-full">
+            <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400" alt="Latte Art" class="rounded-2xl aspect-square object-cover w-full">
+            <img src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=400" alt="Coffee Sanctuary" class="rounded-2xl aspect-square object-cover w-full">
+            <img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=400" alt="Roasting" class="rounded-2xl aspect-square object-cover w-full">
+            <img src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=400" alt="Barista Pour" class="rounded-2xl aspect-square object-cover w-full">
+            <img src="https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=400" alt="Coffee Beans" class="rounded-2xl aspect-square object-cover w-full">
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-beige/70 text-[10px] tracking-wider uppercase text-espresso/60">
+            <span class="font-semibold">SAZEE VISUAL IDENTITY</span>
+            <span>Modern • Warm • Premium • Artisan</span>
+          </div>
+        </div>
+
+        <!-- Philosophy Copy -->
+        <div>
+          <p class="text-caramel text-[11px] font-semibold uppercase tracking-[0.2em] mb-2">Visi &amp; Filosofi Ramu Sazee</p>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-coffee leading-tight mb-5">Merajut Cerita di Antara Aroma dan Perjumpaan</h2>
+          <p class="text-espresso/80 leading-relaxed mb-4 text-sm sm:text-base">
+            Filosofi Ramu Sazee berakar dari keyakinan bahwa kopi bukan sekadar minuman, melainkan media perjumpaan, kehangatan, dan inspirasi.
+          </p>
+          <p class="text-espresso/75 leading-relaxed mb-7 text-sm sm:text-base">
+            Dari biji yang dipetik di lereng pegunungan Nusantara hingga cangkir pertama di pagi Anda, setiap tetes disiapkan dengan ritme perlahan. Kami memadukan presisi roastery modern dengan kehangatan keramahan lokal untuk menghadirkan rasa yang tidak hanya memuaskan selera, namun juga menenangkan jiwa.
+          </p>
+          <div class="bg-offwhite border border-beige rounded-2xl p-4 flex items-center gap-4 mb-6">
+            <div class="w-11 h-11 rounded-full bg-coffee text-cream flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-semibold text-coffee text-sm">A Little Happiness in Every Cup</p>
+              <p class="text-xs text-espresso/65">Janji setia kami untuk selalu menyajikan kualitas tanpa kompromi.</p>
+            </div>
+          </div>
+          <button onclick="showPage('menu')" class="text-sm font-semibold text-coffee border-b-2 border-coffee pb-0.5 hover:text-caramel hover:border-caramel transition">
+            Jelajahi Menu Kami &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Our Values -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div class="text-center mb-12">
+        <p class="text-caramel text-xs font-semibold uppercase tracking-widest">Our Core Values</p>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-coffee mt-1">Nilai Inti yang Kami Junjung</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-white p-8 rounded-3xl border border-beige shadow-sm">
+          <div class="w-12 h-12 rounded-2xl bg-coffee text-cream flex items-center justify-center font-serif text-xl mb-4">01</div>
+          <h3 class="font-serif text-xl font-bold text-coffee mb-2">Kualitas &amp; Konsistensi</h3>
+          <p class="text-sm text-espresso/75 leading-relaxed">Meningkatkan kualitas rasa kopi serta menjaga konsistensi standar seduh di setiap sajian.</p>
+        </div>
+        <div class="bg-white p-8 rounded-3xl border border-beige shadow-sm">
+          <div class="w-12 h-12 rounded-2xl bg-caramel text-white flex items-center justify-center font-serif text-xl mb-4">02</div>
+          <h3 class="font-serif text-xl font-bold text-coffee mb-2">Koneksi Hangat</h3>
+          <p class="text-sm text-espresso/75 leading-relaxed">Menjalin hubungan yang baik dan hangat dengan pelanggan serta komunitas sekitar.</p>
+        </div>
+        <div class="bg-white p-8 rounded-3xl border border-beige shadow-sm">
+          <div class="w-12 h-12 rounded-2xl bg-coffee text-cream flex items-center justify-center font-serif text-xl mb-4">03</div>
+          <h3 class="font-serif text-xl font-bold text-coffee mb-2">Keberlanjutan</h3>
+          <p class="text-sm text-espresso/75 leading-relaxed">Menggunakan bahan baku segar, berkualitas, dan bertanggung jawab terhadap lingkungan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      <div class="text-center mb-10">
+        <p class="text-caramel text-xs font-semibold uppercase tracking-widest">Customer Stories</p>
+        <h2 class="font-serif text-3xl font-bold text-coffee mt-1">Cerita dari Meja Ramu Sazee</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-3xl border border-beige shadow-sm">
+          <p class="text-caramel text-sm mb-2">★★★★★</p>
+          <p class="text-sm text-espresso/80 italic mb-4">"Aren Latte-nya juara! Creamy tapi karakter kopinya tetap kuat. Pesan via QRIS lalu tinggal ambil di kasir."</p>
+          <p class="font-semibold text-coffee text-sm">— Dinda Larasati</p>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-beige shadow-sm">
+          <p class="text-caramel text-sm mb-2">★★★★★</p>
+          <p class="text-sm text-espresso/80 italic mb-4">"Wanpaku Sandwich dan Gimbap-nya pas banget buat nemenin ngopi sore. Harganya ramah dan rasa konsisten."</p>
+          <p class="font-semibold text-coffee text-sm">— Arya Wijaya</p>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-beige shadow-sm">
+          <p class="text-caramel text-sm mb-2">★★★★★</p>
+          <p class="text-sm text-espresso/80 italic mb-4">"Pelayanan ramah, suasana hangat, benar-benar a little happiness in every cup!"</p>
+          <p class="font-semibold text-coffee text-sm">— Clara Santoso</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PAGE 2: MENU -->
+  <main id="page-menu" class="page-view hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
+    <div class="mb-8">
+      <p class="text-caramel text-xs font-semibold uppercase tracking-widest">Curated Coffee &amp; Eatery</p>
+      <h1 class="font-serif text-4xl font-bold text-coffee mt-1">Discover Our Product</h1>
+      <p class="text-sm text-espresso/70 mt-1">Pilih menu favorit Anda, klik <strong>+ Keranjang</strong> untuk langsung menuju checkout &amp; pembayaran.</p>
+    </div>
+
+    <div class="space-y-4 mb-8">
+      <div class="relative max-w-xl">
+        <svg class="w-4 h-4 text-espresso/40 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input type="text" id="menu-search" oninput="renderMenuGrid()" placeholder="Cari kopi, minuman, atau makanan favoritmu (e.g. Aren Latte, Gimbap)..." class="w-full pl-11 pr-4 py-3 rounded-2xl border border-beige bg-white text-sm focus:outline-none focus:border-caramel">
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-beige pb-4">
+        <div id="category-tabs" class="flex flex-wrap gap-2"></div>
+        <p id="menu-count-note" class="text-xs text-espresso/60"></p>
+      </div>
+    </div>
+
+    <div id="menu-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"></div>
+  </main>
+
+  <!-- PAGE 3: CHECKOUT & PEMBAYARAN (KHUSUS AMBIL DI KASIR) -->
+  <main id="page-checkout" class="page-view hidden fade-in max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-coffee">Keranjang &amp; Pembayaran</h1>
+        <p class="text-sm text-espresso/65 mt-1">Selesaikan pembayaran QRIS/Bank dan unggah bukti agar pesanan masuk ke barista.</p>
+      </div>
+      <button onclick="showPage('menu')" class="px-4 py-2 rounded-full border border-coffee text-coffee text-xs font-medium hover:bg-cream transition">+ Tambah Menu Lain</button>
+    </div>
+
+    <!-- Step Indicator -->
+    <div class="flex items-center gap-3 mb-8 text-xs font-semibold">
+      <div id="step-ind-1" class="flex items-center gap-2 px-4 py-2 rounded-full bg-coffee text-cream">
+        <span>1</span><span>Ringkasan &amp; Data</span>
+      </div>
+      <div class="h-px w-8 bg-beige"></div>
+      <div id="step-ind-2" class="flex items-center gap-2 px-4 py-2 rounded-full bg-beige text-espresso/60">
+        <span>2</span><span>Pembayaran &amp; Bukti</span>
+      </div>
+    </div>
+
+    <!-- Info Self-Pickup Only -->
+    <div class="bg-cream border border-caramel/40 rounded-2xl p-4 mb-6 flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-coffee text-cream flex items-center justify-center shrink-0 text-sm">🏪</div>
+      <div class="text-xs sm:text-sm">
+        <p class="font-semibold text-coffee">Khusus Ambil di Kasir (Self-Pickup Only)</p>
+        <p class="text-espresso/75">Kami tidak menyediakan layanan antar/delivery. Pembeli wajib mengambil pesanan langsung di kasir outlet RAMU SAZEE dengan menunjukkan Nomor Pesanan.</p>
+      </div>
+    </div>
+
+    <!-- STEP 1: RINGKASAN KERANJANG & FORM -->
+    <div id="checkout-step-1" class="grid lg:grid-cols-5 gap-6">
+      <div class="lg:col-span-3 bg-white p-6 rounded-3xl border border-beige shadow-sm">
+        <h2 class="font-serif text-xl font-bold text-coffee mb-4">Daftar Pesanan</h2>
+        <div id="cart-list" class="divide-y divide-beige"></div>
+        <div class="mt-6 pt-4 border-t border-beige space-y-1">
+          <div class="flex justify-between text-xs text-espresso/65">
+            <span>Metode Pengambilan</span><span class="font-semibold text-coffee">Ambil di Kasir (Gratis)</span>
+          </div>
+          <div class="flex justify-between items-center pt-2">
+            <span class="font-semibold text-espresso">Total Pembayaran</span>
+            <span id="checkout-total" class="font-serif text-2xl font-bold text-caramel">Rp 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2 bg-cream p-6 rounded-3xl border border-beige h-fit">
+        <h2 class="font-serif text-xl font-bold text-coffee mb-4">Data Pembeli</h2>
+        <form id="step1-form" onsubmit="goToPaymentStep(event)" class="space-y-4 text-sm">
+          <div>
+            <label class="block text-xs font-semibold text-coffee mb-1">Nama Lengkap *</label>
+            <input required id="cust-name" type="text" placeholder="Nama untuk dipanggil di kasir" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-coffee mb-1">Nomor WhatsApp *</label>
+            <input required id="cust-wa" type="tel" placeholder="Contoh: 0812xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-coffee mb-1">Catatan Pesanan (Opsional)</label>
+            <input id="cust-notes" type="text" placeholder="Misal: Less sugar, ambil jam 14.00" class="w-full px-4 py-2.5 rounded-xl border border-beige bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-coffee mb-2">Pilih Metode Pembayaran *</label>
+            <div id="payment-options" class="space-y-2"></div>
+          </div>
+          <button id="btn-to-payment" type="submit" class="w-full bg-coffee hover:bg-caramel text-cream py-3.5 rounded-full font-semibold transition shadow-md">
+            Lanjut ke Pembayaran &rarr;
+          </button>
+          <p class="text-[11px] text-espresso/60 text-center">Pesanan belum dikirim ke admin sebelum pembayaran selesai.</p>
+        </form>
+      </div>
+    </div>
+
+    <!-- STEP 2: INSTRUKSI BAYAR QRIS/BANK + UPLOAD BUKTI (WAJIB) -->
+    <div id="checkout-step-2" class="hidden grid lg:grid-cols-5 gap-6">
+      <div class="lg:col-span-3 bg-white p-6 rounded-3xl border border-beige shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="font-serif text-2xl font-bold text-coffee">Selesaikan Pembayaran</h2>
+          <button onclick="backToStep1()" class="text-xs font-medium text-caramel hover:underline">&larr; Ubah</button>
+        </div>
+
+        <div class="bg-cream rounded-2xl p-4 flex items-center justify-between mb-5">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-espresso/60 font-semibold">Total Tagihan Tepat</p>
+            <p id="pay-amount-display" class="font-serif text-3xl font-bold text-coffee">Rp 0</p>
+          </div>
+          <span id="pay-method-badge" class="px-3 py-1 rounded-full bg-coffee text-cream text-xs font-semibold"></span>
+        </div>
+
+        <!-- QRIS Panel -->
+        <div id="qris-panel" class="hidden text-center border border-beige rounded-2xl p-5">
+          <p class="font-semibold text-coffee text-sm mb-1" id="qris-merchant-label">SAZEE Coffee and Eatery</p>
+          <p class="text-xs text-espresso/60 mb-4">Pindai QRIS di bawah menggunakan aplikasi m-Banking atau e-Wallet Anda.</p>
+          <img id="qris-image" onclick="openQrisZoom()" class="max-w-[260px] w-full mx-auto rounded-2xl border border-beige shadow-sm cursor-zoom-in">
+          <button type="button" onclick="openQrisZoom()" class="mt-3 text-xs font-medium text-caramel hover:underline">Perbesar QRIS</button>
+        </div>
+
+        <!-- Bank Panel -->
+        <div id="bank-panel" class="hidden border border-beige rounded-2xl p-5 space-y-3">
+          <p class="text-xs text-espresso/70">Silakan transfer sesuai nominal tepat ke rekening berikut:</p>
+          <div class="bg-offwhite p-4 rounded-xl border border-beige flex items-center justify-between gap-3">
+            <div>
+              <p id="bank-name-display" class="text-xs font-bold uppercase tracking-wider text-caramel"></p>
+              <p id="bank-number-display" class="font-mono text-xl font-bold text-coffee tracking-wide mt-0.5"></p>
+              <p id="bank-holder-display" class="text-xs text-espresso/70"></p>
+            </div>
+            <button type="button" onclick="copyBankNumber()" class="shrink-0 px-4 py-2 rounded-full bg-coffee text-cream text-xs font-medium hover:bg-caramel transition">Salin</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2 bg-cream p-6 rounded-3xl border border-beige h-fit">
+        <h2 class="font-serif text-xl font-bold text-coffee mb-2">Unggah Bukti Pembayaran</h2>
+        <p class="text-xs text-espresso/70 mb-4">Wajib melampirkan screenshot/foto bukti bayar sebelum pesanan dapat masuk ke sistem barista.</p>
+
+        <div class="bg-white border-2 border-dashed border-caramel/60 rounded-2xl p-4 text-center mb-4">
+          <img id="proof-preview" class="hidden max-h-52 mx-auto rounded-xl border border-beige mb-3 object-contain">
+          <label for="proof-input" class="cursor-pointer inline-flex items-center gap-2 bg-coffee hover:bg-caramel text-cream px-5 py-2.5 rounded-full text-xs font-medium transition">
+            <span>Pilih Bukti Transfer / QRIS</span>
+          </label>
+          <input id="proof-input" type="file" accept="image/*" onchange="handleProofPicked(event)" class="hidden">
+          <p id="proof-info" class="text-[11px] text-espresso/60 mt-2">Format JPG / PNG / WebP</p>
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-espresso/85 mb-5 cursor-pointer">
+          <input id="pay-confirmed-check" type="checkbox" onchange="updateSubmitPaidButton()" class="mt-0.5 w-4 h-4 accent-[#3B2419]">
+          <span>Saya sudah menyelesaikan pembayaran sesuai nominal di atas dan siap mengambil pesanan di kasir.</span>
+        </label>
+
+        <button id="btn-submit-paid" disabled onclick="submitPaidOrder()" class="w-full py-3.5 rounded-full font-semibold transition shadow-md bg-beige text-espresso/40 cursor-not-allowed">
+          Selesaikan &amp; Kirim Pesanan
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- PAGE 4: KONFIRMASI PESANAN -->
+  <main id="page-confirm" class="page-view hidden fade-in max-w-xl mx-auto px-4 py-16 text-center w-full">
+    <div class="bg-white p-8 sm:p-10 rounded-[2rem] border border-beige shadow-lg">
+      <div class="w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-3xl mx-auto mb-5">✓</div>
+      <h1 class="font-serif text-3xl font-bold text-coffee mb-2">Pesanan Berhasil Dikirim!</h1>
+      <p class="text-sm text-espresso/75 mb-6">Bukti pembayaran Anda telah kami terima. Silakan tunggu konfirmasi verifikasi admin, lalu tunjukkan nomor pesanan ini saat mengambil di kasir.</p>
+      <div class="bg-cream p-5 rounded-2xl text-left text-sm space-y-2.5 mb-6">
+        <div class="flex justify-between gap-2"><span class="text-espresso/70">Nomor Pesanan</span><strong id="conf-id" class="text-coffee font-mono"></strong></div>
+        <div class="flex justify-between gap-2"><span class="text-espresso/70">Pengambilan</span><strong class="text-coffee">Ambil di Kasir</strong></div>
+        <div class="flex justify-between gap-2"><span class="text-espresso/70">Metode Bayar</span><strong id="conf-pay" class="text-coffee text-right"></strong></div>
+        <div class="flex justify-between gap-2"><span class="text-espresso/70">Total Dibayar</span><strong id="conf-total" class="text-caramel"></strong></div>
+        <div class="flex justify-between gap-2"><span class="text-espresso/70">Status</span><span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">Menunggu Verifikasi</span></div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button onclick="showPage('home')" class="px-6 py-3 rounded-full border border-coffee text-coffee font-medium hover:bg-cream transition text-sm">Kembali ke Beranda</button>
+        <a id="conf-wa-link" target="_blank" class="px-6 py-3 rounded-full bg-coffee text-cream font-medium hover:bg-caramel transition text-sm">Konfirmasi via WhatsApp</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER 4 KOLOM (TANPA LINK ADMIN) -->
+  <footer id="contact" class="mt-auto bg-offwhite border-t border-beige pt-14 pb-8 text-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-10 border-b border-beige">
+        <div>
+          <div class="brand-logo-slot h-12 flex items-center mb-3"></div>
+          <p class="text-xs text-espresso/70 leading-relaxed mb-3">
+            Slow living, sensory warmth, and the meticulous roastcraft of specialty micro-lots. Brewed with intentional serenity.
+          </p>
+          <p class="text-xs text-espresso/75 flex items-center gap-1.5">
+            <span>📍</span><span id="foot-address">No. 14 Coffee Garden Way, Highlands</span>
+          </p>
+        </div>
+
+        <div>
+          <h3 class="font-semibold text-coffee mb-3">Brewing Hours</h3>
+          <p id="foot-hours-wk" class="text-xs text-espresso/75 mb-1.5">Senin – Jumat: 07:00 – 20:00</p>
+          <p id="foot-hours-we" class="text-xs text-espresso/75 mb-2">Sabtu – Minggu: 08:00 – 21:00</p>
+          <p id="foot-hours-note" class="text-xs font-medium text-caramel"></p>
+        </div>
+
+        <div>
+          <h3 class="font-semibold text-coffee mb-3">Direct Connect</h3>
+          <div class="space-y-2 text-xs text-espresso/75">
+            <p><a id="foot-wa-link" target="_blank" class="hover:text-caramel transition">💬 WhatsApp Direct Order</a></p>
+            <p id="foot-phone">📞 +62 812-3456-7890</p>
+            <p id="foot-email">✉️ concierge@ramusazee.coffee</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-semibold text-coffee mb-3">Sanctuary &amp; Community</h3>
+          <p class="text-xs text-espresso/70 leading-relaxed mb-3">Follow our origin journals and daily cupping notes.</p>
+          <a id="foot-ig-link" target="_blank" class="inline-flex items-center gap-2 text-xs font-medium text-coffee hover:text-caramel transition">
+            <span>Instagram</span><span id="foot-ig-handle">@ramusazee.coffee</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-wrap items-center justify-between gap-3 text-[11px] text-espresso/60">
+        <p>&copy; 2026 RAMU SAZEE Artisan Coffee. All rights reserved.</p>
+        <div class="flex items-center gap-5">
+          <span>Ethical Sourcing</span>
+          <span>Self-Pickup Only</span>
+          <span>Privacy Policy</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CATEGORY_LIST = ['All Menu', 'Coffee Series', 'Non-Coffee Series', 'Food'];
+    let store = { products: [], brand: {}, payment: {} };
+    let cart = [];
+    let activeCategory = 'All Menu';
+    let selectedPayment = '';
+    let proofPayload = null; // { dataUrl, fileName }
+
+    const formatRp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const shortRp = n => Number(n) >= 1000 ? Math.round(Number(n) / 1000) + 'K' : String(n);
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    // Replica SVG Logo SAZEE Coffee and Eatery
+    function defaultSazeeLogoSVG(heightPx = 44) {
+      return `
+        <svg viewBox="0 0 260 124" style="height:${heightPx}px;width:auto;" aria-label="SAZEE Coffee and Eatery">
+          <rect x="6" y="6" width="248" height="112" rx="56" fill="#547D2C"/>
+          <!-- Biji kopi kiri -->
+          <g transform="translate(34,62) rotate(-18)">
+            <ellipse cx="0" cy="0" rx="10" ry="15" fill="#FFFFFF"/>
+            <path d="M-2 -14 C3 -5 -3 5 2 14" stroke="#547D2C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <path d="M26 30 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#FFFFFF"/>
+          <!-- Biji kopi kanan -->
+          <g transform="translate(226,62) rotate(18)">
+            <ellipse cx="0" cy="0" rx="10" ry="15" fill="#FFFFFF"/>
+            <path d="M2 -14 C-3 -5 3 5 -2 14" stroke="#547D2C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <path d="M234 30 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#FFFFFF"/>
+          <!-- Kurva teks SAZEE -->
+          <defs>
+            <path id="sazeeArc" d="M 42,68 Q 130,38 218,68"/>
+          </defs>
+          <text fill="#FFFFFF" font-family="Poppins, sans-serif" font-weight="800" font-size="48" letter-spacing="1.5" text-anchor="middle">
+            <textPath href="#sazeeArc" startOffset="50%">SAZEE</textPath>
+          </text>
+          <text x="130" y="96" fill="#FFFFFF" font-family="Poppins, sans-serif" font-weight="600" font-size="18.5" text-anchor="middle">Coffee and Eatery</text>
+        </svg>`;
+    }
+
+    function applyBrandUI() {
+      const b = store.brand || {};
+      const html = b.logoUrl
+        ? `<img src="${esc(b.logoUrl)}" alt="SAZEE Coffee and Eatery" class="h-full w-auto max-h-12 object-contain rounded-lg">`
+        : defaultSazeeLogoSVG(44);
+      document.querySelectorAll('.brand-logo-slot').forEach(el => { el.innerHTML = html; });
+
+      document.getElementById('foot-address').innerText = b.address || '';
+      document.getElementById('foot-hours-wk').innerText = b.hoursWeekday || '';
+      document.getElementById('foot-hours-we').innerText = b.hoursWeekend || '';
+      document.getElementById('foot-hours-note').innerText = b.hoursNote || '';
+      document.getElementById('foot-email').innerText = '✉️ ' + (b.email || '');
+      const wa = (b.shopWA || '').replace(/\D/g, '');
+      document.getElementById('foot-phone').innerText = '📞 +' + wa;
+      document.getElementById('foot-wa-link').href = 'https://wa.me/' + wa;
+      const ig = (b.instagram || 'ramusazee.coffee').replace(/^@/, '');
+      document.getElementById('foot-ig-handle').innerText = '@' + ig;
+      document.getElementById('foot-ig-link').href = 'https://instagram.com/' + ig;
+    }
+
+    function setLoading(show, text = 'RAMU SAZEE...') {
+      document.getElementById('loader-text').innerText = text;
+      document.getElementById('loader').classList.toggle('hidden', !show);
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.className = 'fixed bottom-5 right-5 z-[60] max-w-sm px-5 py-3 rounded-2xl shadow-xl text-sm fade-in ' +
+        (isError ? 'bg-red-700 text-white' : 'bg-coffee text-cream border border-caramel/40');
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function loadStoreData() {
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          store = res;
+          applyBrandUI();
+          renderBestSellers();
+          renderCategoryTabs();
+          renderMenuGrid();
+          renderPaymentOptions();
+          setLoading(false);
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message || 'Gagal memuat menu.', true);
+        })
+        .getPublicStoreData();
+    }
+
+    function showPage(page) {
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('page-' + page).classList.remove('hidden');
+      document.querySelectorAll('.nav-link').forEach(b => {
+        b.classList.toggle('text-caramel', b.dataset.page === page);
+        b.classList.toggle('font-semibold', b.dataset.page === page);
+      });
+      if (page === 'checkout') {
+        showCheckoutStep(1);
+        renderCart();
+        renderPaymentOptions();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToSection(id) {
+      showPage('home');
+      setTimeout(() => document.getElementById(id).scrollIntoView({ behavior: 'smooth' }), 100);
+    }
+
+    function productCardHTML(p) {
+      const out = p.stock <= 0;
+      const badgeCls = p.badge === 'Best Seller' ? 'bg-coffee text-cream'
+                     : p.badge === 'New' ? 'bg-caramel text-white'
+                     : 'bg-espresso/85 text-cream';
+      return `
+        <div class="bg-white rounded-3xl border border-beige overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+          <div class="relative aspect-[4/3] overflow-hidden bg-cream">
+            <img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600'">
+            ${p.badge ? `<span class="absolute top-2.5 left-2.5 ${badgeCls} text-[10px] font-semibold px-2.5 py-1 rounded-full">${esc(p.badge)}</span>` : ''}
+            <span class="absolute bottom-2.5 right-2.5 bg-white/95 text-coffee text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow">${shortRp(p.price)}</span>
+            ${out ? `<div class="absolute inset-0 bg-espresso/55 flex items-center justify-center"><span class="px-4 py-1.5 rounded-full bg-white text-coffee text-xs font-bold">Habis</span></div>` : ''}
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-serif font-bold text-coffee text-base sm:text-lg leading-snug">${esc(p.name)}</h3>
+              </div>
+              <p class="text-[11px] sm:text-xs text-espresso/70 mt-1 line-clamp-2 leading-relaxed">${esc(p.desc)}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-beige/60 flex items-center justify-between gap-2">
+              <span class="font-bold text-caramel text-sm">${formatRp(p.price)}</span>
+              <button ${out ? 'disabled' : `onclick="addAndCheckout('${esc(p.id)}')"`}
+                class="${out ? 'bg-beige text-espresso/40 cursor-not-allowed' : 'bg-coffee hover:bg-caramel text-cream'} px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition whitespace-nowrap">
+                ${out ? 'Habis' : '+ Keranjang'}
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderBestSellers() {
+      const best = store.products.filter(p => p.badge === 'Best Seller').slice(0, 4);
+      const list = best.length ? best : store.products.slice(0, 4);
+      document.getElementById('home-bestsellers').innerHTML = list.map(productCardHTML).join('');
+    }
+
+    function renderCategoryTabs() {
+      const tabsEl = document.getElementById('category-tabs');
+      tabsEl.innerHTML = CATEGORY_LIST.map(cat => {
+        const count = cat === 'All Menu'
+          ? store.products.length
+          : store.products.filter(p => p.category === cat).length;
+        const active = activeCategory === cat;
+        return `
+          <button onclick="selectCategory('${esc(cat)}')"
+            class="px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition flex items-center gap-2 ${active ? 'bg-coffee text-cream' : 'bg-cream text-coffee hover:bg-beige'}">
+            <span>${esc(cat)}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full ${active ? 'bg-caramel text-white' : 'bg-white text-coffee'}">${count}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategoryTabs();
+      renderMenuGrid();
+    }
+
+    function renderMenuGrid() {
+      const q = (document.getElementById('menu-search').value || '').toLowerCase();
+      const filtered = store.products.filter(p => {
+        const matchCat = activeCategory === 'All Menu' || p.category === activeCategory;
+        const matchQ = p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById('menu-count-note').innerText = `Menampilkan ${filtered.length} menu siap dibuat`;
+      document.getElementById('menu-grid').innerHTML = filtered.map(productCardHTML).join('') ||
+        '<p class="col-span-full text-center text-espresso/60 py-12 text-sm">Menu yang dicari tidak ditemukan.</p>';
+    }
+
+    /* ================= KERANJANG & LANGSUNG CHECKOUT ================= */
+    function addAndCheckout(id) {
+      const prod = store.products.find(p => p.id === id);
+      if (!prod || prod.stock <= 0) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) {
+        if (existing.qty >= prod.stock) {
+          showToast('Stok maksimal tercapai (' + prod.stock + ').', true);
+        } else {
+          existing.qty++;
+        }
+      } else {
+        cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1, image: prod.image });
+      }
+      updateCartBadge();
+      showPage('checkout');
+      showToast(prod.name + ' masuk ke keranjang.');
+    }
+
+    function updateCartBadge() {
+      document.getElementById('cart-badge').innerText = cart.reduce((s, i) => s + i.qty, 0);
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      const prod = store.products.find(p => p.id === id);
+      if (delta > 0 && prod && item.qty >= prod.stock) {
+        return showToast('Stok tidak mencukupi.', true);
+      }
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      updateCartBadge();
+      renderCart();
+    }
+
+    function getCartTotal() {
+      return cart.reduce((s, i) => s + i.price * i.qty, 0);
+    }
+
+    function renderCart() {
+      const el = document.getElementById('cart-list');
+      if (!cart.length) {
+        el.innerHTML = `<div class="py-10 text-center">
+          <p class="text-sm text-espresso/60 mb-4">Keranjang masih kosong.</p>
+          <button onclick="showPage('menu')" class="px-5 py-2 rounded-full bg-coffee text-cream text-xs font-medium">Pilih Menu</button>
+        </div>`;
+        document.getElementById('checkout-total').innerText = 'Rp 0';
+        return;
+      }
+      el.innerHTML = cart.map(i => `
+        <div class="py-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${esc(i.image)}" class="w-12 h-12 rounded-xl object-cover bg-cream shrink-0" onerror="this.src='https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=200'">
+            <div class="min-w-0">
+              <p class="font-semibold text-coffee text-sm truncate">${esc(i.name)}</p>
+              <p class="text-xs text-caramel">${formatRp(i.price)} / pcs</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <button onclick="changeQty('${esc(i.id)}', -1)" class="w-7 h-7 rounded-full bg-cream text-coffee font-bold hover:bg-beige">-</button>
+            <span class="text-sm font-semibold w-5 text-center">${i.qty}</span>
+            <button onclick="changeQty('${esc(i.id)}', 1)" class="w-7 h-7 rounded-full bg-cream text-coffee font-bold hover:bg-beige">+</button>
+          </div>
+        </div>`).join('');
+      document.getElementById('checkout-total').innerText = formatRp(getCartTotal());
+    }
+
+    function renderPaymentOptions() {
+      const box = document.getElementById('payment-options');
+      const pay = store.payment || {};
+      const opts = [];
+      if (pay.qrisEnabled) {
+        opts.push({ value: 'QRIS', title: 'QRIS', sub: 'Semua e-Wallet &amp; m-Banking' });
+      }
+      if (pay.bankEnabled && Array.isArray(pay.bankAccounts)) {
+        pay.bankAccounts.forEach(b => {
+          opts.push({
+            value: 'BANK:' + b.bank + ' - ' + b.number,
+            title: 'Transfer Bank ' + b.bank,
+            sub: b.number + ' a.n. ' + b.name
+          });
+        });
+      }
+
+      const btn = document.getElementById('btn-to-payment');
+      if (!opts.length) {
+        box.innerHTML = '<p class="text-xs text-red-700 bg-red-50 border border-red-200 p-3 rounded-xl">Pembayaran QRIS / Bank belum diaktifkan oleh admin. Silakan hubungi kasir.</p>';
+        btn.disabled = true;
+        btn.className = 'w-full py-3.5 rounded-full font-semibold bg-beige text-espresso/40 cursor-not-allowed';
+        selectedPayment = '';
+        return;
+      }
+
+      if (!opts.find(o => o.value === selectedPayment)) selectedPayment = opts[0].value;
+      btn.disabled = false;
+      btn.className = 'w-full bg-coffee hover:bg-caramel text-cream py-3.5 rounded-full font-semibold transition shadow-md';
+
+      box.innerHTML = opts.map(o => `
+        <label class="flex items-start gap-3 p-3 rounded-2xl border cursor-pointer transition ${selectedPayment === o.value ? 'border-coffee bg-white shadow-sm' : 'border-beige bg-offwhite hover:bg-white'}">
+          <input type="radio" name="paymethod" value="${esc(o.value)}" ${selectedPayment === o.value ? 'checked' : ''}
+            onchange="selectedPayment = this.value; renderPaymentOptions();" class="mt-1 accent-[#3B2419]">
+          <div class="text-xs">
+            <p class="font-semibold text-coffee">${esc(o.title)}</p>
+            <p class="text-espresso/65">${o.sub}</p>
+          </div>
+        </label>`).join('');
+    }
+
+    function showCheckoutStep(step) {
+      document.getElementById('checkout-step-1').classList.toggle('hidden', step !== 1);
+      document.getElementById('checkout-step-2').classList.toggle('hidden', step !== 2);
+      document.getElementById('step-ind-1').className = step === 1
+        ? 'flex items-center gap-2 px-4 py-2 rounded-full bg-coffee text-cream'
+        : 'flex items-center gap-2 px-4 py-2 rounded-full bg-green-100 text-green-800';
+      document.getElementById('step-ind-2').className = step === 2
+        ? 'flex items-center gap-2 px-4 py-2 rounded-full bg-coffee text-cream'
+        : 'flex items-center gap-2 px-4 py-2 rounded-full bg-beige text-espresso/60';
+    }
+
+    function backToStep1() { showCheckoutStep(1); }
+
+    function goToPaymentStep(e) {
+      e.preventDefault();
+      if (!cart.length) return showToast('Keranjang masih kosong!', true);
+      if (!selectedPayment) return showToast('Pilih metode pembayaran terlebih dahulu.', true);
+
+      const total = getCartTotal();
+      document.getElementById('pay-amount-display').innerText = formatRp(total);
+      const pay = store.payment || {};
+      const qrisPanel = document.getElementById('qris-panel');
+      const bankPanel = document.getElementById('bank-panel');
+
+      if (selectedPayment === 'QRIS') {
+        qrisPanel.classList.remove('hidden');
+        bankPanel.classList.add('hidden');
+        document.getElementById('pay-method-badge').innerText = 'QRIS';
+        document.getElementById('qris-merchant-label').innerText = pay.qrisMerchantName || 'SAZEE Coffee and Eatery';
+        document.getElementById('qris-image').src = pay.qrisImageUrl;
+        document.getElementById('qris-zoom-img').src = pay.qrisImageUrl;
+      } else {
+        qrisPanel.classList.add('hidden');
+        bankPanel.classList.remove('hidden');
+        const key = selectedPayment.slice(5);
+        const bank = (pay.bankAccounts || []).find(b => (b.bank + ' - ' + b.number) === key) || pay.bankAccounts[0];
+        document.getElementById('pay-method-badge').innerText = 'Transfer ' + bank.bank;
+        document.getElementById('bank-name-display').innerText = 'Bank ' + bank.bank;
+        document.getElementById('bank-number-display').innerText = bank.number;
+        document.getElementById('bank-holder-display').innerText = 'a.n. ' + bank.name;
+      }
+
+      proofPayload = null;
+      document.getElementById('proof-input').value = '';
+      document.getElementById('proof-preview').classList.add('hidden');
+      document.getElementById('proof-info').innerText = 'Format JPG / PNG / WebP';
+      document.getElementById('pay-confirmed-check').checked = false;
+      updateSubmitPaidButton();
+
+      showCheckoutStep(2);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openQrisZoom() {
+      document.getElementById('qris-zoom-modal').classList.remove('hidden');
+    }
+
+    function copyBankNumber() {
+      const num = document.getElementById('bank-number-display').innerText;
+      navigator.clipboard?.writeText(num);
+      showToast('Nomor rekening disalin: ' + num);
+    }
+
+    function compressImage(file, maxW = 1000, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca gambar.'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('File bukan gambar valid.'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxW) { height = Math.round(height * (maxW / width)); width = maxW; }
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            const dataUrl = canvas.toDataURL(mime, mime === 'image/jpeg' ? quality : undefined);
+            resolve({ dataUrl, fileName: file.name.replace(/\.[^.]+$/, '') + (mime === 'image/png' ? '.png' : '.jpg') });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleProofPicked(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) return showToast('Pilih file gambar (JPG/PNG/WebP).', true);
+      try {
+        const c = await compressImage(file);
+        proofPayload = c;
+        const img = document.getElementById('proof-preview');
+        img.src = c.dataUrl;
+        img.classList.remove('hidden');
+        document.getElementById('proof-info').innerText = 'Siap dikirim: ' + c.fileName;
+        updateSubmitPaidButton();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function updateSubmitPaidButton() {
+      const ready = Boolean(proofPayload && document.getElementById('pay-confirmed-check').checked);
+      const btn = document.getElementById('btn-submit-paid');
+      btn.disabled = !ready;
+      btn.className = ready
+        ? 'w-full py-3.5 rounded-full font-semibold transition shadow-md bg-coffee hover:bg-caramel text-cream cursor-pointer'
+        : 'w-full py-3.5 rounded-full font-semibold transition shadow-md bg-beige text-espresso/40 cursor-not-allowed';
+    }
+
+    function submitPaidOrder() {
+      if (!proofPayload || !document.getElementById('pay-confirmed-check').checked) return;
+      const payload = {
+        customer: document.getElementById('cust-name').value.trim(),
+        whatsapp: document.getElementById('cust-wa').value.trim(),
+        notes: document.getElementById('cust-notes').value.trim(),
+        paymentMethod: selectedPayment,
+        paymentConfirmed: true,
+        proofDataUrl: proofPayload.dataUrl,
+        proofFileName: proofPayload.fileName,
+        items: cart.map(i => ({ id: i.id, name: i.name, qty: i.qty }))
+      };
+
+      setLoading(true, 'Mengirim bukti bayar & pesanan...');
+      google.script.run
+        .withSuccessHandler(res => {
+          document.getElementById('conf-id').innerText = res.orderId;
+          document.getElementById('conf-pay').innerText = res.paymentMethod;
+          document.getElementById('conf-total').innerText = formatRp(res.total);
+          const wa = ((store.brand && store.brand.shopWA) || '6281234567890').replace(/\D/g, '');
+          document.getElementById('conf-wa-link').href =
+            `https://wa.me/${wa}?text=${encodeURIComponent('Halo RAMU SAZEE, saya sudah membayar pesanan ' + res.orderId + ' (' + res.paymentMethod + '). Mohon diverifikasi untuk pengambilan di kasir.')}`;
+
+          cart = [];
+          proofPayload = null;
+          updateCartBadge();
+          document.getElementById('step1-form').reset();
+          loadStoreData();
+          showPage('confirm');
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message || 'Gagal mengirim pesanan.', true);
+        })
+        .createPaidOrder(payload);
+    }
+
+    window.onload = loadStoreData;
+  </script>
+</body>
+</html>
